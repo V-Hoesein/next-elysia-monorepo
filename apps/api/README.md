@@ -95,6 +95,8 @@ constraints, session/account foreign keys and lookup indexes were retained.
 The four tables are `user`, `account`, `session`, and `verification`; the last
 is part of Better Auth's core schema even though email verification is not enabled.
 The initial SQL, journal and snapshot are committed under `drizzle/`.
+The separate `src/db/notes.schema.ts` business schema adds a fifth table, `notes`,
+through migration `0001`; auth schema generation does not overwrite it.
 
 No migration runs on application startup. Migration commands target the configured
 URL: inspect the environment and review SQL before applying to any shared database.
@@ -120,9 +122,29 @@ same bounded cleanup and sanitized logs.
 
 | Endpoint | Behavior |
 | --- | --- |
+| `GET /api/v1` | Public routing status: API name and a short running message |
 | `GET /api/v1/health` | Process liveness only; does **not** assert database readiness |
+| `GET /api/v1/example?name=Van` | Public JSON greeting; omitted name defaults to `World` |
 | `GET /api/v1/me` | Valid Better Auth session required; returns only `id`, `name`, `email` |
 | `/api/v1/auth/*` | Native Better Auth handler and response semantics |
+| `/api/v1/notes`, `/api/v1/notes/:id` | Authenticated notes CRUD with owner-scoped queries; see [module guide](src/modules/notes/README.md) |
+
+The status, health and example handlers do not call PostgreSQL or Better Auth.
+The example trims surrounding whitespace before validating a provided name:
+it must contain 1–50 characters after trimming. Empty or whitespace-only values
+return HTTP 422. The greeting is JSON text, not HTML.
+Liveness means the process can handle a request; it does not check database
+readiness. The existing production entry point still requires valid database
+configuration and a successful startup connection before opening its listener.
+The app factory can serve these public routes without a database connection.
+
+With the API running using the default host and port:
+
+```sh
+curl http://127.0.0.1:3001/api/v1
+curl http://127.0.0.1:3001/api/v1/health
+curl 'http://127.0.0.1:3001/api/v1/example?name=Van'
+```
 
 The existing Next.js development rewrite forwards `/api/v1/:path*` to
 `http://127.0.0.1:3001/api/v1/:path*`. Start the web app from the root with
@@ -169,8 +191,28 @@ curl -i -b /tmp/api-cookies -c /tmp/api-cookies \
 
 ## Application responses and logs
 
+Status (HTTP 200):
+
+```json
+{"success":true,"data":{"name":"Next Elysia API","message":"API is running"},"meta":{"requestId":"<generated-uuid>"}}
+```
+
+Health (HTTP 200):
+
 ```json
 {"success":true,"data":{"status":"ok"},"meta":{"requestId":"<generated-uuid>"}}
+```
+
+Example with `name=Van` (HTTP 200):
+
+```json
+{"success":true,"data":{"message":"Hello, Van!"},"meta":{"requestId":"<generated-uuid>"}}
+```
+
+Invalid example name (HTTP 422):
+
+```json
+{"success":false,"error":{"code":"VALIDATION_ERROR","message":"Request validation failed."},"meta":{"requestId":"<generated-uuid>"}}
 ```
 
 ```json
@@ -214,6 +256,14 @@ bun run --filter @app/web typecheck
 Unit/app tests need no database. They cover config validation, response contracts,
 request IDs, safe logging, auth passthrough, lazy/shared pool ownership and shutdown.
 The default test run explicitly skips both PostgreSQL/network integration tests.
+The public endpoint test closes its pool before issuing requests through
+`app.handle`, checking default/trimmed names, length boundaries, safe validation
+errors and matching request IDs without a usable database connection.
+To run just the foundation tests from `apps/api`:
+
+```sh
+bun test tests/foundation.test.ts
+```
 
 To run integration tests, create a **new empty disposable** PostgreSQL database
 ending in `_test`, e.g. `api_foundation_test`, using your local admin tooling.
@@ -230,6 +280,8 @@ public tables, applies migrations to the empty database, then leaves its data fo
 inspection. Use a fresh disposable database for each run. It verifies register,
 login, session lookup, safe `/me`, cookie preservation, trusted-origin rejection,
 logout/revocation, password hashing and absence of sensitive values in logs.
+It also covers notes CRUD, pagination and ownership isolation using two real
+users; the [notes module guide](src/modules/notes/README.md) documents the pattern.
 The runtime integration test also starts a temporary Bun listener, checks real HTTP,
 repeated SIGTERM and safe cleanup after a database startup failure. Migration and
 runtime use the same test role only inside these disposable tests.

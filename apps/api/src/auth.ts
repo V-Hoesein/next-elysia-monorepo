@@ -4,6 +4,7 @@ import type { Config } from "./config";
 import type { Database } from "./db";
 import * as schema from "./db/schema";
 import type { Logger } from "./logger";
+import { ApplicationError } from "./http";
 
 export function createAuth(config: Config, db: Database["db"], log: Logger) {
   return betterAuth({
@@ -22,4 +23,12 @@ export function createAuth(config: Config, db: Database["db"], log: Logger) {
     },
     logger: { level: config.logLevel, log: (level) => log(level, "auth.diagnostic") },
   });
+}
+
+export type Auth = Pick<ReturnType<typeof createAuth>, "handler" | "api">;
+
+export async function requireUser(auth: Pick<Auth, "api">, headers: Headers) {
+  const session = await auth.api.getSession({ headers });
+  if (!session) throw new ApplicationError("UNAUTHORIZED");
+  return session.user;
 }

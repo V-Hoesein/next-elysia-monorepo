@@ -21,7 +21,7 @@ function fixture() {
   const log = createLogger("debug", line => { lines.push(line); });
   const database = createDatabase(config, log);
   const auth = createAuth(config, database.db, log);
-  return { database, auth, log, lines, app: createApp(auth, log) };
+  return { database, auth, log, lines, app: createApp(auth, log, database.db) };
 }
 const request = (path: string, init?: RequestInit) => new Request(`http://localhost:3000${path}`, init);
 
@@ -48,6 +48,47 @@ test("configuration rejects unsafe values without echoing credentials", () => {
 });
 
 describe("application contract", () => {
+  test("public status, health and example work with a closed database pool", async () => {
+    const { app, database, lines } = fixture();
+    await database.close();
+    const requestIds = new Set<string>();
+    for (const [path, data] of [
+      ["/api/v1", { name: "Next Elysia API", message: "API is running" }],
+      ["/api/v1/health", { status: "ok" }],
+      ["/api/v1/example", { message: "Hello, World!" }],
+      ["/api/v1/example?name=Van", { message: "Hello, Van!" }],
+      ["/api/v1/example?name=%20%20Van%20%20", { message: "Hello, Van!" }],
+      [`/api/v1/example?name=${"a".repeat(50)}`, { message: `Hello, ${"a".repeat(50)}!` }],
+      [`/api/v1/example?name=%20${"a".repeat(50)}%20`, { message: `Hello, ${"a".repeat(50)}!` }],
+    ] as const) {
+      const response = await app.handle(request(path));
+      expect(response.status).toBe(200);
+      expect(response.headers.get("content-type")).toContain("application/json");
+      const requestId = response.headers.get("x-request-id")!;
+      expect(requestId).toMatch(/^[a-f0-9-]{36}$/);
+      expect(requestIds.has(requestId)).toBe(false);
+      requestIds.add(requestId);
+      expect(await response.json()).toEqual({ success: true, data, meta: { requestId } });
+    }
+    for (const name of ["", "   ", "\t\n", "unsafe-input-".repeat(5)]) {
+      const response = await app.handle(request(`/api/v1/example?name=${encodeURIComponent(name)}`));
+      expect(response.status).toBe(422);
+      const requestId = response.headers.get("x-request-id")!;
+      expect(requestId).toMatch(/^[a-f0-9-]{36}$/);
+      expect(await response.json()).toEqual({
+        success: false,
+        error: { code: "VALIDATION_ERROR", message: "Request validation failed." },
+        meta: { requestId },
+      });
+    }
+    expect(database.pool.totalCount).toBe(0);
+    await Bun.sleep(5);
+    const output = lines.join("\n");
+    expect(output).not.toContain("unsafe-input");
+    expect(output).not.toContain("Van");
+    expect(output).not.toContain("?name=");
+  });
+
   test("health, errors, safe logs and independent request IDs", async () => {
     const { app, database, lines } = fixture();
     app.post("/test/input", () => ({ accepted: true }), { body: t.Object({ email: t.String({ format: "email" }) }) })
@@ -108,7 +149,7 @@ describe("application contract", () => {
       headers.append("set-cookie", "first=one; HttpOnly; Path=/");
       headers.append("set-cookie", "second=two; HttpOnly; Path=/");
       return new Response(null, { status: req.method === "POST" ? 302 : 204, headers });
-    } }, log);
+    } }, log, database.db);
     try {
       const response = await app.handle(request("/api/v1/auth/sign-in/email", { method: "POST", headers: { "content-type": "application/json" }, body: '{"password":"body-secret"}' }));
       expect(originalBody).toBe('{"password":"body-secret"}');

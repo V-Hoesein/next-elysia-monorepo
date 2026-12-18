@@ -7,7 +7,7 @@ if (process.argv.includes("migrate") && !url)
 
 export default defineConfig({
   dialect: "postgresql",
-  schema: "./src/db/schema.ts",
+  schema: ["./src/db/schema.ts", "./src/db/notes.schema.ts"],
   out: "./drizzle",
   ...(url ? { dbCredentials: { url } } : {}),
 });
