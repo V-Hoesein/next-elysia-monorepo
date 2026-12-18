@@ -1,0 +1,14 @@
+{
+  "name": "next-elysia-monorepo",
+  "private": true,
+  "workspaces": [
+    "apps/*"
+  ],
+  "scripts": {
+    "dev": "bun run --parallel --workspaces dev",
+    "dev:web": "bun run --filter @app/web dev",
+    "dev:api": "bun run --filter @app/api dev",
+    "build": "bun run --filter @app/web build",
+    "lint:web": "bun run --filter @app/web lint"
+  }
+}
