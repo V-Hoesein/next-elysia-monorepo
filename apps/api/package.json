@@ -5,13 +5,24 @@
   "scripts": {
     "dev": "bun --watch src/index.ts",
     "start": "bun src/index.ts",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "bun test tests",
+    "db:generate": "bun --bun drizzle-kit generate",
+    "db:migrate": "bun --bun drizzle-kit migrate",
+    "auth:generate": "bun run --bun auth generate --config ./auth-schema.config.ts --output ./src/db/schema.ts --yes"
   },
   "devDependencies": {
     "@types/bun": "^1.4.5",
+    "@types/pg": "^8.23.1",
+    "auth": "^1.7.30",
+    "drizzle-kit": "^0.31.11",
     "typescript": "^7.1.2"
   },
   "dependencies": {
-    "elysia": "^1.4.32"
+    "@better-auth/drizzle-adapter": "^1.7.30",
+    "better-auth": "^1.7.30",
+    "drizzle-orm": "^0.45.4",
+    "elysia": "^1.4.32",
+    "pg": "^8.23.1"
   }
 }
