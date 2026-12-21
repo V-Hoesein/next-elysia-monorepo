@@ -1,0 +1,7 @@
+# Sign-in
+
+Open `/sign-in`. The page checks `GET /api/v1/me` and only redirects after the backend confirms the user. The optional `returnTo` query parameter accepts an internal path; the fallback is `/`, the existing home page. This is a navigation convenience, not an authorization guard.
+
+The sign-in form uses Axios to send email and password to `POST /api/v1/auth/sign-in/email`; `/sign-up` sends name, email and password to `POST /api/v1/auth/sign-up/email`. Both then request `/api/v1/me` again. Better Auth sets the HttpOnly session cookie; the browser sends it on same-origin requests. The API enforces origin and CSRF checks and has no Sanctum CSRF bootstrap endpoint. A failed session check can be retried without resubmitting credentials. Query data from the previous account is cancelled and removed before authentication.
+
+Run the API and web app as described in `apps/api/README.md`, using `http://localhost:3000` and its matching Better Auth public/trusted origin in development. The existing development rewrite proxies `/api/v1` to the API. Production requires the documented same-origin HTTPS reverse proxy preserving the API path and Set-Cookie headers; Next's development rewrite is not enabled in production. No public secret or frontend API URL is needed. The backend currently does not verify email ownership. There is no dashboard, password reset, MFA or frontend route guard.
