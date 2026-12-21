@@ -1,5 +1,9 @@
 # Sign-in
 
+API failures display the backend `message` verbatim from Better Auth's `{ code, message }` or the application's `{ error: { code, message } }` envelope. Status/code still drive field placement, session handling and cooldowns, but no longer replace backend text. Messages are rendered as React text. Local Zod validation, network failures and responses without a usable message retain local fallback text. Session confirmation preserves backend 401 errors; the initial guest check continues to represent 401 as a null user.
+
+The `/` page exposes `SignOutButton`: a TanStack mutation posts `{}` to `/api/v1/auth/sign-out` through Axios. After success it cancels outstanding queries, publishes a null current-user value to existing session observers, removes other queries and mutation cache, and replaces the route with `/sign-in`. Successful sign-in/sign-up resets confirmation state before navigation so retained auth pages can render their form after logout. Failed requests retain the session view and show an error toast; the button blocks duplicate clicks and displays loading while pending.
+
 Open `/sign-in`. The page checks `GET /api/v1/me` and only redirects after the backend confirms the user. The optional `returnTo` query parameter accepts an internal path; the fallback is `/`, the existing home page. This is a navigation convenience, not an authorization guard.
 
 The sign-in form uses Axios to send email and password to `POST /api/v1/auth/sign-in/email`; `/sign-up` sends name, email and password to `POST /api/v1/auth/sign-up/email`. Both then request `/api/v1/me` again. Better Auth sets the HttpOnly session cookie; the browser sends it on same-origin requests. The API enforces origin and CSRF checks and has no Sanctum CSRF bootstrap endpoint. A failed session check can be retried without resubmitting credentials. Query data from the previous account is cancelled and removed before authentication.
