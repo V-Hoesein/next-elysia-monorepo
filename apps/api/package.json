@@ -9,6 +9,7 @@
     "test": "bun test tests",
     "db:generate": "bun --bun drizzle-kit generate",
     "db:migrate": "bun --bun drizzle-kit migrate",
+    "db:studio": "bun --bun drizzle-kit studio --host=127.0.0.1",
     "auth:generate": "bun run --bun auth generate --config ./auth-schema.config.ts --output ./src/db/schema.ts --yes"
   },
   "devDependencies": {

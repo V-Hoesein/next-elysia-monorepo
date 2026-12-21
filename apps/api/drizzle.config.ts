@@ -1,7 +1,10 @@
 import { defineConfig } from "drizzle-kit";
 
-// Generation needs no credentials; applying migrations requires a dedicated URL.
-const url = process.env.MIGRATION_DATABASE_URL;
+// Studio uses the runtime role; migrations use a separate DDL-capable role.
+const studio = process.argv.includes("studio");
+const url = studio ? process.env.DATABASE_URL : process.env.MIGRATION_DATABASE_URL;
+if (studio && !url)
+  throw new Error("DATABASE_URL is required for Drizzle Studio");
 if (process.argv.includes("migrate") && !url)
   throw new Error("MIGRATION_DATABASE_URL is required for migrations");
 
