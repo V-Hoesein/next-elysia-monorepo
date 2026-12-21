@@ -1,0 +1,3 @@
+interface:
+  display_name: "Consistent Form Submission"
+  short_description: "Uniform pending states and loading feedback for forms"

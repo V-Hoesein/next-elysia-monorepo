@@ -1,6 +1,8 @@
 import { afterEach, expect, test } from "bun:test";
 import axios, { AxiosError, AxiosHeaders, type AxiosAdapter } from "axios";
-import { AuthError, currentUser, loginError, safeReturnTo, signIn, signUp } from "../src/features/auth/auth-api";
+import { AuthError, currentUser, signIn, signUp } from "./api";
+import { loginError } from "./messages";
+import { safeReturnTo } from "./redirect";
 
 const originalAdapter = axios.defaults.adapter;
 afterEach(() => { axios.defaults.adapter = originalAdapter; });

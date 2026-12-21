@@ -1,4 +1,3 @@
-import { queryOptions } from "@tanstack/react-query";
 import axios from "axios";
 
 export type User = { id: string; name: string; email: string };
@@ -29,13 +28,6 @@ export async function currentUser(signal?: AbortSignal): Promise<User | null> {
   return { id: body.data.id, name: body.data.name, email: body.data.email };
 }
 
-export const currentUserQuery = () => queryOptions({
-  queryKey: ["auth", "current-user"] as const,
-  queryFn: ({ signal }) => currentUser(signal),
-  staleTime: 0,
-  retry: false,
-});
-
 export async function signIn(email: string, password: string): Promise<void> {
   try { await axios.post("/api/v1/auth/sign-in/email", { email, password }); }
   catch (error) { failure(error); }
@@ -44,22 +36,4 @@ export async function signIn(email: string, password: string): Promise<void> {
 export async function signUp(name: string, email: string, password: string): Promise<void> {
   try { await axios.post("/api/v1/auth/sign-up/email", { name, email, password }); }
   catch (error) { failure(error); }
-}
-
-export function safeReturnTo(value: string | null): string {
-  if (!value || !value.startsWith("/") || value.startsWith("//") || /[\\\u0000-\u001f\u007f]/.test(value)) return "/";
-  try {
-    const parsed = new URL(value, "https://local.invalid");
-    if (parsed.origin !== "https://local.invalid" || /^\/sign-(in|up)\/?$/i.test(parsed.pathname) || parsed.pathname.includes("%")) return "/";
-    return parsed.pathname + parsed.search + parsed.hash;
-  } catch { return "/"; }
-}
-
-export function loginError(error: unknown): string {
-  if (!(error instanceof AuthError)) return "Tidak dapat terhubung. Periksa koneksi lalu coba lagi.";
-  if (error.status === 401 && error.code === "INVALID_EMAIL_OR_PASSWORD") return "Email atau kata sandi tidak sesuai.";
-  if (error.status === 429) return "Terlalu banyak percobaan. Tunggu sebelum mencoba lagi.";
-  if (error.status === 403) return "Permintaan ditolak. Periksa alamat aplikasi atau hubungi administrator.";
-  if (error.status === 400 || error.status === 422) return "Periksa email dan kata sandi, lalu coba lagi.";
-  return "Layanan sedang tidak tersedia. Coba lagi.";
 }
