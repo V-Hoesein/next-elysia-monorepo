@@ -18,7 +18,7 @@ export function SignOutConfirmation({ children }: {
 }) {
   const [open, setOpen] = useState(false);
   const cancelRef = useRef<HTMLButtonElement>(null);
-  const { logout, isPending } = useSignOut();
+  const { logout, isPending } = useSignOut(() => setOpen(false));
 
   return (
     <AlertDialog open={open} onOpenChange={(nextOpen) => { if (!isPending) setOpen(nextOpen); }}>

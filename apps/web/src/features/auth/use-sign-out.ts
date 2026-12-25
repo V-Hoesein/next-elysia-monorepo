@@ -8,7 +8,7 @@ import { signOut } from "./api";
 import { errorMessage } from "./messages";
 import { clearSession } from "./queries";
 
-export function useSignOut() {
+export function useSignOut(onSignedOut: () => void) {
   const client = useQueryClient();
   const router = useRouter();
   const locked = useRef(false);
@@ -17,6 +17,7 @@ export function useSignOut() {
     retry: false,
     networkMode: "always",
     onSuccess: async () => {
+      onSignedOut();
       await clearSession(client);
       router.replace("/sign-in");
     },
