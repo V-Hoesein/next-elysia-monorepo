@@ -1,49 +1,72 @@
-# Local Nginx proxy
+# Local development and built preview
 
-Open **http://localhost:9090**. Nginx forwards `/api/v1` and `/api/v1/*` to
-Elysia on `127.0.0.1:3001`, and everything else to Next.js on `127.0.0.1:3000`.
-The production Next.js server intentionally has no API rewrite, so accessing
-`http://localhost:3000/api/v1/me` directly still returns 404.
+Run all commands from the workspace root. Use Bun 1.4.5 or newer, installed
+workspace dependencies, Nginx, and the existing API database/authentication
+configuration. The database must be running and migrations already applied.
 
-Requirements: Nginx, installed workspace dependencies, and the existing API
-database and authentication configuration. Run all commands from the workspace
-root. The API database must be running and migrations applied.
+| Mode | Command | Browser URL | Processes started |
+| --- | --- | --- | --- |
+| Development | `bun run dev` | `http://localhost:3000` | Next.js dev + API watch |
+| Built preview | `bun run build`, then `bun run start` | `http://localhost:9090` | Next.js start + API + Nginx |
 
-Build the frontend:
+Choose one mode at a time. Both use frontend port 3000 and API port 3001.
+Nginx listens on loopback port 9090 only during built preview. The root commands
+set the API's public/trusted origin to match the corresponding browser URL.
+
+`build` only creates the frontend build; it does not start a server. Starting
+only `@app/api` also does not start Next.js. Nginx returns 502 for page requests
+when nothing is listening on frontend port 3000, even if the API is healthy.
+
+## Development to built preview
+
+1. Press **Ctrl+C** in the terminal running `bun run dev` and wait for it to exit.
+2. Build and start the complete preview:
+
+   ```sh
+   bun run build
+   bun run start
+   ```
+
+3. Open **http://localhost:9090**. Keep the `start` terminal running.
+
+The root `start` command runs all three services together; do not also start
+Next.js, the API, or the local Nginx config in separate terminals.
+
+## Built preview to development
+
+1. Press **Ctrl+C** in the terminal running `bun run start` and wait for it to exit.
+   This stops the frontend, API, and preview Nginx together.
+2. Start development:
+
+   ```sh
+   bun run dev
+   ```
+
+3. Open **http://localhost:3000**. No rebuild is needed to enter development.
+
+The commands use Bun's `--no-orphans` process cleanup and parallel execution.
+A failed service stops its siblings. The API explicitly disables port sharing,
+so a second API instance fails instead of silently sharing port 3001.
+These commands do not kill processes belonging to an earlier unmanaged launch.
+
+## Cleaning up an older manual launch
+
+If switching from the earlier separate-terminal setup, stop each old terminal
+with Ctrl+C first. If a terminal is unavailable, inspect the existing listeners:
 
 ```sh
-bun run build
+ss -ltnp '( sport = :3000 or sport = :3001 or sport = :9090 )'
+ps -o pid,ppid,stat,args -p <PID>
 ```
 
-Start the API in one terminal:
+Verify the PID belongs to this project's server before using `kill -TERM <PID>`.
+Do not stop the system Nginx service or unrelated projects. The preview Nginx
+command contains this repository's `deploy/nginx.conf` path.
 
-```sh
-NODE_ENV=development BETTER_AUTH_URL=http://localhost:9090 TRUSTED_ORIGINS=http://localhost:9090 bun run --filter @app/api start
-```
+Use Ctrl+C, not Ctrl+Z: Ctrl+Z suspends a process while it still holds its port.
+For a suspended job, use `jobs`, resume it with `fg`, then stop it with Ctrl+C.
 
-This deliberately runs only the API in development mode for local HTTP cookies.
-The API requires HTTPS origins and secure cookies in production; do not use
-this HTTP setup for a public deployment. The frontend still runs its production
-build. Sign in again through port 9090 after switching the public origin.
-
-Start Next.js in a second terminal:
-
-```sh
-bun run --filter @app/web start
-```
-
-Validate and start Nginx in a third terminal, without sudo:
-
-```sh
-mkdir -p /tmp/next-elysia-nginx
-nginx -e stderr -p /tmp/next-elysia-nginx/ -c "$PWD/deploy/nginx.conf" -t
-nginx -e stderr -p /tmp/next-elysia-nginx/ -c "$PWD/deploy/nginx.conf"
-```
-
-Nginx runs in the foreground; press Ctrl+C to stop it. This standalone config
-does not change `/etc/nginx` or reload an existing Nginx service.
-
-Check routing from another terminal:
+## Checking the preview
 
 ```sh
 curl -i http://localhost:9090/api/v1/health
@@ -51,19 +74,26 @@ curl -i http://localhost:9090/api/v1/me
 ```
 
 Health should return 200. Without a valid session, `/me` should return the API's
-401 JSON response, rather than a Next.js 404 page. A 502 means the corresponding
-upstream is unreachable: check that both app processes started successfully.
+401 JSON response. A 502 on pages points to the frontend; a 502 on API endpoints
+points to the API. Check the corresponding startup errors in the `start` terminal.
 
-If requests intermittently hang, check `ss -ltnp 'sport = :3001'` and
-`ps -o pid,ppid,stat,args -p <PID>`. Run only one API instance on that port.
-A process with status `T` is suspended and can still hold a listening socket.
-In the terminal that started it, use `jobs`, resume it with `fg`, then stop it
-with Ctrl+C before starting the API again. Ctrl+Z suspends the process instead
-of stopping it.
-
-The proxy preserves the API prefix, cookies, response statuses, and response
+The proxy preserves `/api/v1`, query strings, cookies, response statuses, and
 headers including `Location`, `X-Request-Id`, and multiple `Set-Cookie` headers.
-Buffering is disabled to allow Next.js responses to stream.
+Buffering is disabled so frontend responses can stream. In preview mode,
+`http://localhost:3000/api/v1/me` still returns 404 because the production
+frontend intentionally delegates API routing to Nginx.
 
-References: [Nginx proxy module](https://nginx.org/en/docs/http/ngx_http_proxy_module.html),
-[Nginx command-line parameters](https://nginx.org/en/docs/switches.html).
+## Local HTTP versus VPS production
+
+The root `start` command is a **local built preview**: only its API runs with
+`NODE_ENV=development` to support HTTP cookies at `http://localhost:9090`.
+Next.js runs its production build. Do not use the root preview command for a
+public VPS deployment.
+
+For a VPS, use separate managed web/API services, `NODE_ENV=production`, exact
+HTTPS authentication origins, and a system Nginx HTTPS site. The package-level
+`@app/web start` and `@app/api start` scripts remain available for those services.
+The local preview does not modify `/etc/nginx` or the system Nginx service.
+
+References: [Bun process cleanup](https://bun.sh/docs/runtime/bunfig#run-noorphans),
+[Nginx proxy module](https://nginx.org/en/docs/http/ngx_http_proxy_module.html).

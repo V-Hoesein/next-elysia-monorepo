@@ -5,9 +5,13 @@
     "apps/*"
   ],
   "scripts": {
-    "dev": "bun run --parallel --workspaces dev",
-    "dev:web": "bun run --filter @app/web dev",
-    "dev:api": "bun run --filter @app/api dev",
+    "dev": "bun run --no-orphans --parallel dev:web dev:api",
+    "dev:web": "bun run --no-orphans --filter @app/web dev",
+    "dev:api": "NODE_ENV=development API_HOST=127.0.0.1 API_PORT=3001 BETTER_AUTH_URL=http://localhost:3000 TRUSTED_ORIGINS=http://localhost:3000 bun run --no-orphans --filter @app/api dev",
+    "start": "bun run --no-orphans --parallel start:web start:api start:proxy",
+    "start:web": "bun run --no-orphans --filter @app/web start",
+    "start:api": "NODE_ENV=development API_HOST=127.0.0.1 API_PORT=3001 BETTER_AUTH_URL=http://localhost:9090 TRUSTED_ORIGINS=http://localhost:9090 bun run --no-orphans --filter @app/api start",
+    "start:proxy": "mkdir -p /tmp/next-elysia-nginx && nginx -e stderr -p /tmp/next-elysia-nginx/ -c \"$PWD/deploy/nginx.conf\"",
     "build": "bun run --filter @app/web build",
     "lint:web": "bun run --filter @app/web lint"
   },

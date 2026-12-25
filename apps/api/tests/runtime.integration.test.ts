@@ -26,6 +26,15 @@ test.skipIf(process.env.RUN_DATABASE_TESTS !== "1")("Bun listener, signals and s
     const body = await response!.json();
     expect(body.data.status).toBe("ok");
     expect(body.meta.requestId).toBe(response!.headers.get("x-request-id"));
+    const duplicate = spawn(databaseUrl);
+    const duplicateOutput = new Response(duplicate.stdout).text();
+    const duplicateErrors = new Response(duplicate.stderr).text();
+    try {
+      expect(await duplicate.exited).toBe(1);
+      expect(await duplicateOutput).toContain('"event":"shutdown.completed"');
+      expect(await duplicateErrors).toContain('"event":"startup.failed"');
+      expect((await fetch(`http://127.0.0.1:${port}/api/v1/health`)).status).toBe(200);
+    } finally { if (duplicate.exitCode === null) { duplicate.kill("SIGKILL"); await duplicate.exited; } }
     child.kill("SIGTERM");
     child.kill("SIGTERM");
     expect(await child.exited).toBe(0);

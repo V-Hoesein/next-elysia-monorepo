@@ -28,7 +28,7 @@ try {
   const auth = createAuth(config, database.db, log);
   await auth.$context;
   if (!stopping) {
-    const app = createApp(auth, log, database.db).listen({ hostname: config.host, port: config.port });
+    const app = createApp(auth, log, database.db).listen({ hostname: config.host, port: config.port, reusePort: false });
     server = app.server!;
     log("info", "server.started");
   }

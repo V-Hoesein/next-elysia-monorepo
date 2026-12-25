@@ -154,7 +154,8 @@ curl 'http://127.0.0.1:3001/api/v1/example?name=Van'
 
 The existing Next.js development rewrite forwards `/api/v1/:path*` to
 `http://127.0.0.1:3001/api/v1/:path*`. Start the web app from the root with
-`bun run dev:web`, visit **http://localhost:3000**, and fetch relative API paths.
+`bun run dev` to start both apps, visit **http://localhost:3000**, and fetch relative API paths.
+Use `bun run dev:web` only when the API is already running separately.
 The default auth public origin is the web origin, not the internal listener.
 If using `127.0.0.1:3000` in the browser, update the public/trusted origins too.
 A frontend on another machine/container needs a reachable API upstream; loopback
@@ -169,8 +170,8 @@ forwarded host/IP headers are not trusted. IP tracking is disabled rather than
 using untrusted forwarded IPs. No permissive CORS is enabled.
 
 To test a built Next.js frontend behind Nginx locally on port 9090, use the
-[local Nginx setup](../../deploy/README.md). It includes the API origin settings
-required for local HTTP authentication.
+[local Nginx setup](../../deploy/README.md). The root `bun run start` command
+starts the frontend, API and proxy together with the correct local origins.
 
 Email/password auth uses database-backed sessions and the supported
 `auth.api.getSession({ headers })` API. Secure cookies are enabled in production;
