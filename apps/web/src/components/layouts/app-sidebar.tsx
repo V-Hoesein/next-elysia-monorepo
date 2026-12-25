@@ -17,11 +17,6 @@ import { GalleryVerticalEndIcon, AudioLinesIcon, TerminalIcon } from "lucide-rea
 
 // This is sample data.
 const data = {
-  user: {
-    name: "shadcn",
-    email: "m@example.com",
-    avatar: "/avatars/shadcn.jpg",
-  },
   teams: [
     {
       name: "Acme Inc",
@@ -41,7 +36,12 @@ const data = {
   ],
 }
 
-export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
+export function AppSidebar({ user, onLogout, isSigningOut, ...props }: React.ComponentProps<typeof Sidebar> & {
+  user?: { name: string; email: string } | null
+  onLogout: () => void
+  isSigningOut: boolean
+}) {
+
   return (
     <Sidebar collapsible="icon" {...props}>
       <SidebarHeader>
@@ -51,7 +51,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
         <Nav groups={navigation} />
       </SidebarContent>
       <SidebarFooter>
-        <NavUser user={data.user} />
+        {user && <NavUser user={user} onLogout={onLogout} isSigningOut={isSigningOut} />}
       </SidebarFooter>
       <SidebarRail />
     </Sidebar>

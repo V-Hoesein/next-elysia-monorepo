@@ -168,6 +168,10 @@ required for API tests. Supply the public HTTPS origin explicitly; arbitrary
 forwarded host/IP headers are not trusted. IP tracking is disabled rather than
 using untrusted forwarded IPs. No permissive CORS is enabled.
 
+To test a built Next.js frontend behind Nginx locally on port 9090, use the
+[local Nginx setup](../../deploy/README.md). It includes the API origin settings
+required for local HTTP authentication.
+
 Email/password auth uses database-backed sessions and the supported
 `auth.api.getSession({ headers })` API. Secure cookies are enabled in production;
 origin and CSRF checks are explicitly enabled, including during tests. Cookie
