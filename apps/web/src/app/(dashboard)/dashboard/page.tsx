@@ -2,7 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query"
 import { currentUserQuery } from "@/features/auth/queries"
-import { useSignOut } from "@/features/auth/use-sign-out"
+import { SignOutConfirmation } from "@/features/auth/sign-out-confirmation"
 import { AppSidebar } from "@/components/layouts/app-sidebar"
 import {
   Breadcrumb,
@@ -21,11 +21,12 @@ import {
 
 export default function Page() {
   const { data: user } = useQuery({ ...currentUserQuery(), enabled: false })
-  const { logout, isPending } = useSignOut()
 
   return (
     <SidebarProvider>
-      <AppSidebar user={user} onLogout={logout} isSigningOut={isPending} />
+      <SignOutConfirmation>{(requestLogout, isPending) => (
+        <AppSidebar user={user} onLogout={requestLogout} isSigningOut={isPending} />
+      )}</SignOutConfirmation>
       <SidebarInset>
         <header className="flex h-16 shrink-0 items-center gap-2 transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-12">
           <div className="flex items-center gap-2 px-4">

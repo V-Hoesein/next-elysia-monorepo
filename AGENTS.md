@@ -12,4 +12,4 @@ Before editing files for a substantial task:
 
 ## Repository skills
 
-- [consistent-form-submission](skills/consistent-form-submission/SKILL.md): Read when implementing or updating asynchronous forms so disabled controls, loading indicators, value preservation, and error focus stay consistent. This repository copy is the source of truth for the team.
+- [consistent-form-submission](skills/consistent-form-submission/SKILL.md): Read when implementing or updating submit buttons, asynchronous actions, or forms so spinners, disabled fields and companion buttons, value preservation, and error focus stay consistent. This repository copy is the source of truth for the team.

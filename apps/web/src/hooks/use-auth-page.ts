@@ -5,11 +5,11 @@ import { useQuery } from "@tanstack/react-query";
 import { useRouter, useSearchParams } from "next/navigation";
 import type { FieldError } from "react-hook-form";
 import { currentUserQuery } from "../features/auth/queries";
-import { safeReturnTo } from "../features/auth/redirect";
+import { safeCallbackURL } from "../features/auth/redirect";
 
 export function useGuestSession(blockRedirect: boolean) {
   const router = useRouter();
-  const destination = safeReturnTo(useSearchParams().get("returnTo"));
+  const destination = safeCallbackURL(useSearchParams().get("callbackURL"));
   const user = useQuery(currentUserQuery());
   const authenticated = !user.isFetching && user.isSuccess && !!user.data;
 

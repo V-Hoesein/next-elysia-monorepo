@@ -2,7 +2,7 @@ import { afterEach, expect, test } from "bun:test";
 import axios, { AxiosError, AxiosHeaders, type AxiosAdapter } from "axios";
 import { AuthError, currentUser, signIn, signUp, signOut } from "./api";
 import { errorMessage } from "./messages";
-import { safeReturnTo } from "./redirect";
+import { safeCallbackURL } from "./redirect";
 
 const originalAdapter = axios.defaults.adapter;
 afterEach(() => { axios.defaults.adapter = originalAdapter; });
@@ -17,8 +17,8 @@ function adapter(status: number, data: unknown, inspect?: (config: Parameters<Ax
 }
 
 test("only accepts local non-login destinations", () => {
-  expect(safeReturnTo("/orders?page=2")).toBe("/orders?page=2");
-  for (const value of ["https://evil.example", "//evil.example", "/\\evil.example", "/sign-in", "/sign-up", "/%73ign-in", "/%2f%2fevil.example"]) expect(safeReturnTo(value)).toBe("/");
+  expect(safeCallbackURL("/orders?page=2")).toBe("/orders?page=2");
+  for (const value of ["https://evil.example", "//evil.example", "/\\evil.example", "/sign-in", "/sign-up", "/%73ign-in", "/%2f%2fevil.example"]) expect(safeCallbackURL(value)).toBe("/");
 });
 
 test("signup sends the backend contract once and surfaces a duplicate", async () => {

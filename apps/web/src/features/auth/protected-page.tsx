@@ -18,7 +18,7 @@ export function ProtectedPage({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (unauthenticated) {
       const destination = pathname + (search ? `?${search}` : "");
-      router.replace(`/sign-in?returnTo=${encodeURIComponent(destination)}`);
+      router.replace(`/sign-in?callbackURL=${encodeURIComponent(destination)}`);
     }
   }, [unauthenticated, pathname, search, router]);
 

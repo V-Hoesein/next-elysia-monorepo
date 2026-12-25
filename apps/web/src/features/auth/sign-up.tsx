@@ -70,7 +70,7 @@ export function SignUp() {
 
   const checking = (user.isPending || (user.isFetching && !confirming && !busy)) && !user.isError;
   const sessionError = user.isError && !confirming && !busy;
-  const signInHref = `/sign-in?returnTo=${encodeURIComponent(destination)}`;
+  const signInHref = `/sign-in?callbackURL=${encodeURIComponent(destination)}`;
   return <AuthLayout>
     <AuthHeading title="Buat akun" description="Masukkan nama, email, dan kata sandi untuk mendaftar." />
     {checking || (user.data && !user.isError && !confirming) ? <p role="status" className="text-sm text-muted-foreground">Memeriksa sesi…</p> : sessionError ? <div className="space-y-4"><p role="alert" className="text-sm text-destructive">{errorMessage(user.error)}</p><Button variant="outline" onClick={() => user.refetch()}>Coba lagi</Button></div> : confirming ? <div className="space-y-4"><p role="status" className="text-sm">{message || "Memeriksa sesi…"}</p><Button type="button" variant="outline" loading={busy} onClick={async () => { setBusy(true); try { await confirmSession(); } finally { setBusy(false); } }}>Periksa sesi lagi</Button><p><Link className="text-sm underline underline-offset-4" href={signInHref}>Ke halaman masuk</Link></p></div> : <AuthForm submitting={busy} onSubmit={(event) => void handleSubmit(submit)(event)} noValidate>

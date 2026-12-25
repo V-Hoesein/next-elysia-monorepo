@@ -1,4 +1,4 @@
-export function safeReturnTo(value: string | null): string {
+export function safeCallbackURL(value: string | null): string {
   if (!value || !value.startsWith("/") || value.startsWith("//") || /[\\\u0000-\u001f\u007f]/.test(value)) return "/";
   try {
     const parsed = new URL(value, "https://local.invalid");

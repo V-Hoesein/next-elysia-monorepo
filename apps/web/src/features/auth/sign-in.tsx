@@ -81,7 +81,7 @@ export function SignIn() {
       <FormInput id="password" label="Kata sandi" type="password" autoComplete="current-password" icon={<LockKeyhole />} {...register("password", { onChange: () => { clearErrors("password"); setMessage(""); } })} error={errors.password?.message} />
       {message && <p role="alert" className="text-sm text-destructive">{message}</p>}
       <Button type="submit" size="lg" className="h-11 w-full" loading={busy} disabled={retryAt > 0}>{busy ? "Sedang masuk…" : <>Masuk <ArrowRight aria-hidden="true" /></>}</Button>
-      <p className="text-center text-sm text-muted-foreground">Belum punya akun? <Link className="font-medium text-foreground underline underline-offset-4" href={`/sign-up?returnTo=${encodeURIComponent(destination)}`}>Daftar</Link></p>
+      <p className="text-center text-sm text-muted-foreground">Belum punya akun? <Link className="font-medium text-foreground underline underline-offset-4" href={`/sign-up?callbackURL=${encodeURIComponent(destination)}`}>Daftar</Link></p>
     </AuthForm>}
   </AuthLayout>;
 }
